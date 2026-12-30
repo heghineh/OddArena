@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const container = document.getElementById("movesContainer");
     const addButton = document.getElementById("addMoveButton");
+    const resetButton = document.getElementById("resetMovesButton");
     const saveButton = document.getElementById("saveSettingsButton");
     const moveCount = document.getElementById("moveCount");
     const errorMessage = document.getElementById("settingsError");
@@ -124,6 +125,51 @@ document.addEventListener("DOMContentLoaded", function () {
 
         updateSettings();
     });
+
+
+    // Reset to default moves
+    resetButton.addEventListener("click", function () {
+
+        const defaultMoves = ["Rock", "Paper", "Scissors"];
+
+        draggedRow = null;
+
+        container.innerHTML = "";
+
+        defaultMoves.forEach(move => {
+
+            const row = document.createElement("div");
+
+            row.className = "input-group mb-3 move-row";
+
+            row.innerHTML = `
+            <span class="input-group-text drag-handle"
+                  draggable="true"
+                  title="Drag to reorder">
+                &#8942;&#8942;
+            </span>
+
+            <span class="input-group-text move-number"></span>
+
+            <input type="text"
+                   name="newMoves"
+                   class="form-control move-input"
+                   required />
+
+            <button type="button"
+                    class="btn btn-outline-danger remove-move">
+                Remove
+            </button>
+        `;
+
+            row.querySelector(".move-input").value = move;
+
+            container.appendChild(row);
+        });
+
+        updateSettings();
+    });
+
 
     // Remove a move
     container.addEventListener("click", function (event) {
