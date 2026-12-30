@@ -1,0 +1,497 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "OddArena";
+}
+
+<div class="text-center mt-5">
+
+
+    <div class="mb-5">
+
+        <p class="arena-eyebrow">
+            THE ULTIMATE BATTLE
+        </p>
+
+        <h1>Make your move.</h1>
+
+        <p class="arena-subtitle">
+            Your rules. Your arena. Your challenge.
+        </p>
+
+    </div>
+
+
+    @if (Model.ErrorMessage != null)
+    {
+        <div class="alert alert-danger mt-3">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="card mt-4">
+
+        <div class="card-body">
+
+            <h5>Computer's HMAC</h5>
+
+            <code class="text-break">
+                @Model.Hmac
+            </code>
+
+            <p class="text-muted mt-2 mb-0">
+                The computer has already selected its move.
+            </p>
+
+        </div>
+
+    </div>
+
+    @if (Model.Result == null)
+    {
+        <h2 class="mt-4">Choose your move</h2>
+
+        <form method="post" class="mt-4">
+
+            <input type="hidden"
+                   name="roundId"
+                   value="@Model.RoundId" />
+
+            @for (int i = 0; i < Model.Moves.Count; i++)
+            {
+                <button type="submit"
+                        name="player"
+                        value="@i"
+                        class="btn btn-primary game-button">
+
+                    @Model.Moves[i]
+
+                </button>
+            }
+
+        </form>
+    }
+
+    
+    @if (Model.Result != null)
+    {
+        string resultClass = Model.Result == "You win!"
+            ? "alert-success"
+            : Model.Result == "You lose!"
+                ? "alert-danger"
+                : "alert-info";
+
+        <div class="alert @resultClass mt-4">
+            <p>Your move: @Model.PlayerMove</p>
+
+            <p>Computer move: @Model.ComputerMove</p>
+
+            <h3>@Model.Result</h3>
+
+        </div>
+
+        <div class="card mt-4">
+
+            <div class="card-body">
+
+                <h5>Fairness verification</h5>
+
+                <p>Secret key:</p>
+
+                <code id="revealedKey" class="text-break">
+                    @Model.RevealedKey
+                </code>
+
+                <p class="mt-3">Computer move:</p>
+
+                <strong id="revealedMove">
+                    @Model.ComputerMove
+                </strong>
+
+                <p class="mt-3">Original HMAC:</p>
+
+                <code id="originalHmac" class="text-break">
+                    @Model.Hmac
+                </code>
+
+                <div class="mt-4">
+
+                    <button type="button"
+                            id="verifyButton"
+                            class="btn btn-outline-success">
+                        Verify fairness
+                    </button>
+
+                </div>
+
+                <div id="verificationResult"
+                     class="mt-3"
+                     role="status">
+                </div>
+
+            </div>
+
+        </div>
+
+        <a asp-page="/Index"
+           class="btn btn-primary mt-4">
+            Play again
+        </a>
+    }
+
+
+
+    <div class="mt-4">
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-toggle="modal"
+                data-bs-target="#settingsModal">
+            Settings
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-info"
+                data-bs-toggle="modal"
+                data-bs-target="#helpModal">
+            Help
+        </button>
+
+        <button type="button"
+                class="btn btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#aiModal">
+            ✨ Ask AI
+        </button>
+
+    </div>
+
+
+</div>
+
+
+<div class="modal fade"
+     id="settingsModal"
+     tabindex="-1"
+     aria-labelledby="settingsTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <form method="post"
+                  id="settingsForm"
+                  asp-page-handler="SaveSettings">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title"
+                        id="settingsTitle">
+                        Game Settings
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p>
+                        Number of moves:
+                        <strong id="moveCount">
+                            @Model.Moves.Count
+                        </strong>
+                    </p>
+
+
+                    <div id="movesContainer">
+
+                        @for (int i = 0; i < Model.Moves.Count; i++)
+                        {
+                            <div class="input-group mb-3 move-row">
+
+                                <span class="input-group-text drag-handle"
+                                      draggable="true"
+                                      title="Drag to reorder">
+                                    &#8942;&#8942;
+                                </span>
+
+                                <span class="input-group-text move-number">
+                                    @(i + 1)
+                                </span>
+
+                                <input type="text"
+                                       name="newMoves"
+                                       class="form-control move-input"
+                                       value="@Model.Moves[i]"
+                                       required />
+
+                                <button type="button"
+                                        class="btn btn-outline-danger remove-move">
+                                    Remove
+                                </button>
+
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <button type="button"
+                            id="addMoveButton"
+                            class="btn btn-outline-primary w-100">
+                        + Add move
+                    </button>
+
+                    <div id="settingsError"
+                         class="text-danger mt-3"
+                         role="alert">
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            id="saveSettingsButton"
+                            class="btn btn-primary">
+                        Save changes
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="modal fade"
+     id="helpModal"
+     tabindex="-1"
+     aria-labelledby="helpTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl
+        modal-dialog-centered
+        modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title" id="helpTitle">
+                    Game Rules
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <p>
+                    Rows represent your move.
+                    Columns represent the opponent's move.
+                </p>
+
+                @{
+                    int n = Model.Moves.Count;
+                    int half = n / 2;
+                }
+
+                <p>
+                    Each move defeats @half other moves
+                    and loses to @half other moves.
+                </p>
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered
+                        text-center rules-table">
+
+                        <thead class="table-dark">
+
+                            <tr>
+
+                                <th>VS</th>
+
+                                @foreach (var move in Model.Moves)
+                                {
+                                    <th>@move</th>
+                                }
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @for (int i = 0; i < n; i++)
+                            {
+                                <tr>
+
+                                    <th class="table-light">
+                                        @Model.Moves[i]
+                                    </th>
+
+                                    @for (int j = 0; j < n; j++)
+                                    {
+                                        int difference =
+                                            (i - j + n) % n;
+
+                                        if (difference == 0)
+                                        {
+                                            <td class="table-secondary">
+                                                Draw
+                                            </td>
+                                        }
+                                        else if (difference <= half)
+                                        {
+                                            <td class="table-success">
+                                                Win
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td class="table-danger">
+                                                Lose
+                                            </td>
+                                        }
+                                    }
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="modal fade"
+     id="aiModal"
+     tabindex="-1"
+     aria-labelledby="aiTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg
+        modal-dialog-centered
+        modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <div>
+                    <h5 class="modal-title" id="aiTitle">
+                        ✨ OddArena AI
+                    </h5>
+
+                    <small class="text-secondary">
+                        Your personal game assistant
+                    </small>
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div id="aiChat"
+                     class="ai-chat"
+                     role="log"
+                     aria-live="polite">
+
+                    <div class="ai-message assistant-message">
+                        <span class="message-author">
+                            AI Assistant
+                        </span>
+
+                        <div>
+                            Hello! Ask me about the game rules,
+                            your moves or HMAC verification.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <form id="aiForm" class="w-100">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="input-group">
+
+                        <input type="text"
+                               id="aiQuestion"
+                               class="form-control"
+                               placeholder="Ask a question..."
+                               aria-label="Question for AI"
+                               maxlength="500"
+                               autocomplete="off"
+                               required />
+
+                        <button type="submit"
+                                id="aiSendButton"
+                                class="btn btn-primary">
+                            Send
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+

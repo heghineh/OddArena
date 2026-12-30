@@ -1,0 +1,12 @@
+﻿bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+TestResults/
